@@ -24,14 +24,20 @@ class Schedule:
 
 def q_sample(x0, t, noise, sched):
     """Forward process: jump straight to step t.  x_t = sqrt(abar_t) x0 + sqrt(1 - abar_t) eps."""
-    # TODO-D1 (forward noising): write your code here (see README).
-    raise NotImplementedError("TODO-D1 (forward noising)")
+    abar = sched.abar.to(x0.device)
+    t = t.to(x0.device)
+    sqrt_abar = abar[t].sqrt().view(-1, 1, 1, 1)
+    sqrt_one_minus_abar = (1 - abar[t]).sqrt().view(-1, 1, 1, 1)
+    return sqrt_abar * x0 + sqrt_one_minus_abar * noise
 
 
 def diffusion_loss(model, x0, sched):
     """DDPM 'simple' loss: pick a random t, add noise, ask the network which noise was added."""
-    # TODO-D2 (training loss): write your code here (see README).
-    raise NotImplementedError("TODO-D2 (training loss)")
+    t = torch.randint(0, sched.T, (x0.shape[0],), device=x0.device)
+    noise = torch.randn_like(x0)
+    xt = q_sample(x0, t, noise, sched)
+    predicted_noise = model(xt, t)
+    return F.mse_loss(predicted_noise, noise)
 
 
 def time_embedding(t, dim):
